@@ -70,6 +70,40 @@ Embeddings path is similar to the images path structure. Ex: `gene-001/Plate1/em
 Each row in the parquet file has a `well_id` as described in the metadata schema. The remaining 128 columns are the embedding for that respective well
 
 
+### Check metadata and embedding coverage
+
+For the full original RxRx3 release, run these commands from `rxrx3/` with
+Python 3.10 or later. Use the original uncompressed tar archive. RxRx3-core
+and extracted directories have a different layout.
+
+```sh
+python -m pip install numpy 'pyarrow>=19'
+python validate.py metadata_rxrx3.csv embeddings.tar --csv plates.csv > report.json
+```
+
+The script reads one Parquet file at a time without extracting the archive.
+JSON output includes totals, separate compound and gene counts under `groups`,
+and per-plate results. Omit `--csv` to skip the per-plate CSV. Choose a new
+CSV filename each time.
+
+The checks reflect the observed layout of 160 compound and 1,584 gene plates.
+Each embedding plate should contain one row per interior address (rows B
+through AE, columns 02 through 47) with 128 finite float32 features. The
+script checks IDs against metadata fields and archive paths, and reports
+duplicate IDs, missing plates, missing embeddings and all-zero vectors.
+
+An embedding without a metadata row produces a **warning**. To investigate
+the difference in compound counts in [issue #9](https://github.com/recursionpharma/rxrx-datasets/issues/9),
+check `groups.compound.embedding_only`. The report cannot establish why a
+metadata row is absent.
+
+Exit codes are 0 for a completed run without errors (warnings allowed), 1 for
+a completed run with validation errors, and 2 when the run cannot complete.
+Check publisher checksums separately. Images and treatment labels are outside
+the scope of this check.
+
+Run `python -m unittest -v test_validate` for synthetic tests without dataset access.
+
 ## Changelog:
 - January 2023: initial release
 
